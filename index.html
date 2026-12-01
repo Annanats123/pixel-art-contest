@@ -10,7 +10,7 @@
 <title>Pixel Art Contest</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap">
 <style>
 /* Layout: one infinite, pannable board holding three art stations; small tool panels float in the corners like a whiteboard app. */
 :root {
@@ -18,8 +18,8 @@
   --head: #fbfaff; --easel: #a7a3c6; --tray: #5d5980; --tray-ink: #dcd9f0; --bubble: #24214a; --bubble-ink: #ffe27a;
   --accent: #ff6a3d; --accent-ink: #ffffff; --accent-soft: #ffe7de; --good: #1f9e66; --warn: #c9741f; --bad: #e5484d;
   --shadow: 0 8px 28px rgba(31, 29, 43, .12), 0 1px 3px rgba(31, 29, 43, .08);
-  --f-display: "Nunito", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --f-body: "Nunito", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-display: "Nunito", "M PLUS Rounded 1c", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-body: "Nunito", "M PLUS Rounded 1c", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -57,6 +57,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
 .recent ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .recent a { display: inline-flex; gap: 8px; align-items: center; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); text-decoration: none; color: var(--ink); font-weight: 700; }
 .recent a small { color: var(--ink-2); font-weight: 600; }
+#langHome { position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); z-index: 5; background: var(--panel); }
+#langBtn { min-width: 40px; }
 
 /* ---------- board ---------- */
 #board { position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -257,6 +259,7 @@ body { touch-action: manipulation; }
 }
 @media (max-width: 520px) {
   #brand h2 { display: none; }
+  #brand .status { font-size: 0; gap: 0; padding: 6px; }
   .home-card { padding: 24px 20px; }
 }
 /* Phones turned sideways (short screens): drop the scoreboard, keep the team bar up top, compact tools. */
@@ -347,29 +350,30 @@ window.PixelArts = (function buildPixelArts_() {
 <body>
 
 <main id="home" class="dots" hidden>
+  <button class="btn ghost small" id="langHome" type="button"></button>
   <div class="home-card">
     <div class="logo" aria-hidden="true"><i style="background:#f7d84a"></i><i style="background:#f28b82"></i><i style="background:#8fe0dc"></i><i style="background:#7d9df2"></i></div>
     <h1>Pixel Art <span>Contest</span></h1>
-    <p>Teams drag pixels from a tray to copy a picture. Everyone on the same board link plays at the same time, and the first team to finish wins.</p>
+    <p data-i18n="homeIntro">Teams drag pixels from a tray to copy a picture. Everyone on the same board link plays at the same time, and the first team to finish wins.</p>
     <div class="home-arts" id="homeArts"></div>
     <div class="home-msg" id="homeMsg" hidden></div>
     <div class="home-actions">
-      <button class="btn big" id="createBtn" type="button">Create a new board</button>
+      <button class="btn big" id="createBtn" type="button" data-i18n="create">Create a new board</button>
       <form class="join-form" id="joinForm">
         <label for="joinCode" class="sr" hidden>Board code</label>
-        <input id="joinCode" maxlength="12" placeholder="Have a board code? Type it here" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <button class="btn ghost" type="submit">Open</button>
+        <input id="joinCode" maxlength="12" placeholder="Have a board code? Type it here" data-i18n-attr="placeholder" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="btn ghost" type="submit" data-i18n="open">Open</button>
       </form>
     </div>
     <div class="recent" id="recent" hidden>
-      <h2>Boards you created</h2>
+      <h2 data-i18n="boards">Boards you created</h2>
       <ul id="recentList"></ul>
     </div>
   </div>
 </main>
 
 <div id="game" hidden>
-  <div id="board" class="dots" role="application" aria-label="Pixel art board. Drag pixels from each tray onto its canvas.">
+  <div id="board" class="dots" role="application" aria-label="Pixel art board. Drag pixels from each tray onto its canvas." data-i18n-attr="aria-label">
     <div id="world"></div>
     <div id="cursors"></div>
   </div>
@@ -377,75 +381,76 @@ window.PixelArts = (function buildPixelArts_() {
   <header id="brand" class="panel">
     <div class="logo" aria-hidden="true"><i style="background:#f7d84a"></i><i style="background:#f28b82"></i><i style="background:#8fe0dc"></i><i style="background:#7d9df2"></i></div>
     <h2>Pixel Art Contest</h2>
-    <span class="code" id="codeChip" title="Board code"></span>
+    <span class="code" id="codeChip" title="Board code" data-i18n-attr="title"></span>
     <span id="status" class="status">Connecting…</span>
   </header>
 
   <div id="people" class="panel">
-    <button class="faces" id="faces" type="button" title="Change your name" aria-label="Change your name"></button>
+    <button class="faces" id="faces" type="button" title="Change your name" aria-label="Change your name" data-i18n-attr="title,aria-label"></button>
     <span class="count" id="count"></span>
-    <button class="btn small" id="inviteBtn" type="button">Invite</button>
-    <button class="btn small ghost" id="helpBtn" type="button" aria-label="How to play"><span class="long">How to play</span><span class="short" aria-hidden="true">?</span></button>
+    <button class="btn small ghost" id="langBtn" type="button"></button>
+    <button class="btn small" id="inviteBtn" type="button" data-i18n="invite">Invite</button>
+    <button class="btn small ghost" id="helpBtn" type="button" aria-label="How to play" data-i18n-attr="aria-label"><span class="long" data-i18n="howToPlay">How to play</span><span class="short" aria-hidden="true">?</span></button>
   </div>
 
   <div id="myteam" class="panel" hidden>
     <canvas id="mtRef" aria-hidden="true"></canvas>
     <div class="mt-info"><b id="mtName"></b><span id="mtProg"></span><div class="bar"><i id="mtFill"></i></div></div>
-    <button class="btn small" id="mtGo" type="button">Go to my painting</button>
+    <button class="btn small" id="mtGo" type="button" data-i18n="goMine">Go to my painting</button>
   </div>
 
-  <nav id="tools" class="panel" aria-label="Tools">
-    <button class="tool lab" id="toolSelect" type="button" aria-pressed="true" title="Move pixels (V)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3l14 7.5-6.2 1.6L10 18.5z"/></svg><span>Move</span>
+  <nav id="tools" class="panel" aria-label="Tools" data-i18n-attr="aria-label">
+    <button class="tool lab" id="toolSelect" type="button" aria-pressed="true" title="Move pixels (V)" data-i18n-attr="title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3l14 7.5-6.2 1.6L10 18.5z"/></svg><span data-i18n="tMove">Move</span>
     </button>
-    <button class="tool lab" id="toolHand" type="button" aria-pressed="false" title="Slide the board around (H)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.6a6 6 0 0 1-4.6-2.2L3.6 15a1.6 1.6 0 0 1 2.5-2L8 15"/></svg><span>Slide</span>
-    </button>
-    <div class="sep"></div>
-    <button class="tool lab" id="toolHints" type="button" aria-pressed="false" title="Show a faint copy of the picture and mark pixels in the wrong spot">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Hint</span>
-    </button>
-    <button class="tool lab" id="toolUndo" type="button" title="Undo my last move (Ctrl+Z)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span>
+    <button class="tool lab" id="toolHand" type="button" aria-pressed="false" title="Slide the board around (H)" data-i18n-attr="title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.6a6 6 0 0 1-4.6-2.2L3.6 15a1.6 1.6 0 0 1 2.5-2L8 15"/></svg><span data-i18n="tSlide">Slide</span>
     </button>
     <div class="sep"></div>
-    <button class="tool lab" id="toolMine" type="button" title="Go to my painting">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 15l4.5-4.5 4 4 2.5-2.5L20 17"/><circle cx="15.5" cy="8.5" r="1.5"/></svg><span>My art</span>
+    <button class="tool lab" id="toolHints" type="button" aria-pressed="false" title="Show a faint copy of the picture and mark pixels in the wrong spot" data-i18n-attr="title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span data-i18n="tHint">Hint</span>
     </button>
-    <button class="tool lab" id="toolAll" type="button" title="See the whole board (0)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>See all</span>
+    <button class="tool lab" id="toolUndo" type="button" title="Undo my last move (Ctrl+Z)" data-i18n-attr="title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span data-i18n="tUndo">Undo</span>
+    </button>
+    <div class="sep"></div>
+    <button class="tool lab" id="toolMine" type="button" title="Go to my painting" data-i18n-attr="title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 15l4.5-4.5 4 4 2.5-2.5L20 17"/><circle cx="15.5" cy="8.5" r="1.5"/></svg><span data-i18n="tMyart">My art</span>
+    </button>
+    <button class="tool lab" id="toolAll" type="button" title="See the whole board (0)" data-i18n-attr="title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span data-i18n="tSeeall">See all</span>
     </button>
   </nav>
 
   <div id="zoom" class="panel">
-    <button class="tool" id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+    <button class="tool" id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out (−)" data-i18n-attr="aria-label,title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
     <output id="zoomPct">100%</output>
-    <button class="tool" id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></button>
-    <button class="tool" id="zoomFit" type="button" aria-label="Show the whole board" title="Show everything (0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="tool" id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in (+)" data-i18n-attr="aria-label,title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></button>
+    <button class="tool" id="zoomFit" type="button" aria-label="Show the whole board" title="Show everything (0)" data-i18n-attr="aria-label,title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
 
-  <div id="scores" class="panel" aria-label="Scoreboard"></div>
+  <div id="scores" class="panel" aria-label="Scoreboard" data-i18n-attr="aria-label"></div>
 </div>
 
 <div id="toast" role="status" aria-live="polite" hidden><span class="msg"></span><button class="btn small" type="button" hidden></button></div>
 
 <div id="nameDlg" class="overlay" hidden>
   <div class="sheet narrow" role="dialog" aria-modal="true" aria-labelledby="nameTitle">
-    <h3 id="nameTitle">Hi! What’s your name?</h3>
-    <p>Your team will see it next to your arrow on the board.</p>
+    <h3 id="nameTitle" data-i18n="nameTitle">Hi! What’s your name?</h3>
+    <p data-i18n="nameText">Your team will see it next to your arrow on the board.</p>
     <form id="nameForm">
-      <input class="field" id="nameInput" maxlength="20" autocomplete="nickname" placeholder="Your first name" required>
-      <button class="btn big" type="submit">Next</button>
+      <input class="field" id="nameInput" maxlength="20" autocomplete="nickname" placeholder="Your first name" required data-i18n-attr="placeholder">
+      <button class="btn big" type="submit" data-i18n="next">Next</button>
     </form>
   </div>
 </div>
 
 <div id="pickDlg" class="overlay" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
-    <h3 id="pickTitle">Pick your painting!</h3>
-    <p>Each painting is a team. Join one and help copy the picture, pixel by pixel.</p>
+    <h3 id="pickTitle" data-i18n="pickTitle">Pick your painting!</h3>
+    <p data-i18n="pickText">Each painting is a team. Join one and help copy the picture, pixel by pixel.</p>
     <div class="picks" id="picks"></div>
-    <button class="btn ghost small center" type="button" data-close>I’ll just watch for now</button>
+    <button class="btn ghost small center" type="button" data-close data-i18n="justWatch">I’ll just watch for now</button>
   </div>
 </div>
 
@@ -453,39 +458,39 @@ window.PixelArts = (function buildPixelArts_() {
 
 <div id="inviteDlg" class="overlay" hidden>
   <div class="sheet narrow" role="dialog" aria-modal="true" aria-labelledby="inviteTitle">
-    <button class="btn ghost small close" type="button" data-close>Close</button>
-    <h3 id="inviteTitle">Invite your team</h3>
-    <p>Everyone who opens this link plays on this board with you, live. No sign-in needed. It works on phones, tablets and laptops.</p>
+    <button class="btn ghost small close" type="button" data-close data-i18n="close">Close</button>
+    <h3 id="inviteTitle" data-i18n="inviteTitle">Invite your team</h3>
+    <p data-i18n="inviteText">Everyone who opens this link plays on this board with you, live. No sign-in needed. It works on phones, tablets and laptops.</p>
     <div class="row">
-      <input class="field" id="inviteLink" readonly aria-label="Board link">
-      <button class="btn" id="copyBtn" type="button">Copy</button>
+      <input class="field" id="inviteLink" readonly aria-label="Board link" data-i18n-attr="aria-label">
+      <button class="btn" id="copyBtn" type="button" data-i18n="copy">Copy</button>
     </div>
-    <a class="btn ghost" id="inviteOpen" href="#" target="_blank" rel="noopener">Open the board in a new tab</a>
+    <a class="btn ghost" id="inviteOpen" href="#" target="_blank" rel="noopener" data-i18n="openTab">Open the board in a new tab</a>
     <p id="inviteCode"></p>
   </div>
 </div>
 
 <div id="help" class="overlay" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
-    <button class="btn ghost small close" type="button" data-close>Close</button>
-    <h3 id="helpTitle">How to play</h3>
+    <button class="btn ghost small close" type="button" data-close data-i18n="close">Close</button>
+    <h3 id="helpTitle" data-i18n="howToPlay">How to play</h3>
     <ol class="steps">
-      <li data-n="1"><span>Look at the <b>small picture</b> at the top. That’s what your team is copying.</span></li>
-      <li data-n="2"><span><b>Drag a pixel</b> from the pixel box at the bottom into the big square, in the same spot as the picture.</span></li>
-      <li data-n="3"><span>Wrong spot? Drag it again. Drop it on another pixel to <b>swap</b> them, or tap it twice to send it back.</span></li>
-      <li data-n="4"><span>Work together! The <b>first team</b> to finish the whole picture wins.</span></li>
+      <li data-n="1"><span data-i18n="step1">Look at the <b>small picture</b> at the top. That’s what your team is copying.</span></li>
+      <li data-n="2"><span data-i18n="step2"><b>Drag a pixel</b> from the pixel box at the bottom into the big square, in the same spot as the picture.</span></li>
+      <li data-n="3"><span data-i18n="step3">Wrong spot? Drag it again. Drop it on another pixel to <b>swap</b> them, or tap it twice to send it back.</span></li>
+      <li data-n="4"><span data-i18n="step4">Work together! The <b>first team</b> to finish the whole picture wins.</span></li>
     </ol>
     <div>
-      <h4>Helpful buttons</h4>
-      <ul>
+      <h4 data-i18n="hHelpfulbuttons">Helpful buttons</h4>
+      <ul data-i18n="ulHelpfulbuttons">
         <li><b>Hint</b> shows a faint copy of the picture and puts a red dot on pixels in the wrong spot.</li>
         <li><b>Undo</b> takes back your last move. <b>My art</b> jumps back to your painting.</li>
         <li>Drag an empty part of the board to slide around. Pinch or use <b>+ / −</b> to zoom.</li>
       </ul>
     </div>
     <div>
-      <h4>For the teacher</h4>
-      <ul>
+      <h4 data-i18n="hFortheteacher">For the teacher</h4>
+      <ul data-i18n="ulFortheteacher">
         <li>Press <b>Invite</b> to copy this board’s link. Everyone on the link plays on the same board. Moves show up within about a second.</li>
         <li>Whoever created the board is the host and can press <b>Reset</b> under a painting to start a new round.</li>
       </ul>
@@ -500,6 +505,112 @@ window.PixelArts = (function buildPixelArts_() {
   'use strict';
 
   const BOOT = window.BOOT || { room: '', url: '' };
+  // Language: ?lang=el|en in the link, else the last choice on this device, else the device language.
+  const LANG = (function () {
+    const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
+    let saved = null; try { saved = localStorage.getItem('pa-lang'); } catch (e) { /* storage blocked */ }
+    if (q === 'el' || q === 'en') { try { localStorage.setItem('pa-lang', q); } catch (e) { /* storage blocked */ } return q; }
+    if (saved === 'el' || saved === 'en') return saved;
+    return /^el\b/i.test(navigator.language || '') ? 'el' : 'en';
+  })();
+  document.documentElement.lang = LANG;
+  // Greek texts. Short UI strings are keyed by their English text ({x} marks a value filled in at run time);
+  // bigger blocks of page markup are keyed by the data-i18n name on the element.
+  const EL = {
+    Cat: 'Γάτα', 'Sunny Hill': 'Ηλιόλοφος', Unicorn: 'Μονόκερος',
+    'Creating your board…': 'Φτιάχνουμε τον πίνακά σου…', 'Create a new board': 'Φτιάξε νέο πίνακα',
+    'Couldn’t create a board just now. Please try again in a moment.': 'Δεν μπορέσαμε να φτιάξουμε πίνακα αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο.',
+    'That code doesn’t look right. Codes are 6 letters and numbers.': 'Ο κωδικός δεν φαίνεται σωστός. Οι κωδικοί έχουν 6 γράμματα και αριθμούς.',
+    'Have you ever thought about how the computer draws? With pixels! Pick your painting and your team, and write your name underneath. Good luck!':
+      'Έχεις σκεφτεί ποτέ πώς ζωγραφίζει ο υπολογιστής; Με πίξελ! Διάλεξε ζωγραφιά και ομάδα, και γράψε το όνομά σου από κάτω. Καλή επιτυχία!',
+    'Art {n} · {title}': 'Ζωγραφιά {n} · {title}',
+    '<li><b>Join a team</b> under the painting you like.</li><li><b>Drag pixels</b> from the tray up to the canvas.</li><li><b>Match the picture</b> in the corner, pixel for pixel.</li><li><b>Finish first</b> to win the contest.</li>':
+      '<li><b>Μπες σε μια ομάδα</b> κάτω από τη ζωγραφιά που σου αρέσει.</li><li><b>Σύρε πίξελ</b> από το κουτί πάνω στον καμβά.</li><li><b>Ταίριαξε την εικόνα</b> στη γωνία, πίξελ-πίξελ.</li><li><b>Τελειώστε πρώτοι</b> για να κερδίσετε τον διαγωνισμό.</li>',
+    'Art {n}: {title}': 'Ζωγραφιά {n}: {title}', '<b>Art {n}</b> · {title}': '<b>Ζωγραφιά {n}</b> · {title}',
+    'Drag pixels from the box below into this square': 'Σύρε πίξελ από το κουτί από κάτω μέσα σε αυτό το τετράγωνο',
+    'Pixel box': 'Κουτί με πίξελ', 'Team name': 'Όνομα ομάδας', 'Name your team!': 'Δώστε όνομα στην ομάδα!', 'Players on this team': 'Παίκτες της ομάδας',
+    'Join team': 'Μπες στην ομάδα', Reset: 'Επαναφορά', 'Click again': 'Πάτα ξανά',
+    'Send every pixel back to the tray and start a new round': 'Στείλε όλα τα πίξελ πίσω στο κουτί και ξεκίνα νέο γύρο',
+    'Only players on this team can rename it.': 'Μόνο τα μέλη της ομάδας μπορούν να αλλάξουν το όνομά της.',
+    'Go to Art {n}': 'Πήγαινε στη ζωγραφιά {n}', 'Team {n}': 'Ομάδα {n}',
+    '{title} was reset. New round!': 'Η ζωγραφιά «{title}» ξεκίνησε από την αρχή. Νέος γύρος!',
+    'We couldn’t find board “{code}”. It may have been removed. Start a new one?': 'Δεν βρήκαμε τον πίνακα «{code}». Ίσως έχει διαγραφεί. Φτιάχνεις καινούργιο;',
+    'You created this board, so you’re the host. You can reset paintings.': 'Εσύ έφτιαξες αυτόν τον πίνακα, άρα είσαι ο διοργανωτής. Μπορείς να ξεκινάς ξανά τις ζωγραφιές.',
+    'Board “{code}” is no longer available.': 'Ο πίνακας «{code}» δεν είναι πια διαθέσιμος.',
+    'Couldn’t join the team. Check your connection.': 'Δεν μπήκες στην ομάδα. Έλεγξε τη σύνδεσή σου.', 'You joined {team}.': 'Μπήκες στην ομάδα: {team}.',
+    'Only the person who created this board can reset it.': 'Μόνο όποιος έφτιαξε τον πίνακα μπορεί να ξεκινήσει ξανά τη ζωγραφιά.',
+    'Connecting to the board… try again in a second.': 'Συνδεόμαστε στον πίνακα… δοκίμασε ξανά σε ένα δευτερόλεπτο.',
+    'You’re on {team} (Art {n}).': 'Είσαι στην ομάδα: {team} (ζωγραφιά {n}).', 'Switch to Art {n}': 'Πήγαινε στη ζωγραφιά {n}',
+    'That move didn’t save. Check your connection and try again.': 'Η κίνηση δεν αποθηκεύτηκε. Έλεγξε τη σύνδεση και δοκίμασε ξανά.',
+    'Someone else is moving that pixel.': 'Κάποιος άλλος μετακινεί αυτό το πίξελ.', 'That painting belongs to another team.': 'Αυτή η ζωγραφιά ανήκει σε άλλη ομάδα.',
+    'Nothing to undo.': 'Δεν υπάρχει κάτι για αναίρεση.', 'Tip: turn your phone upright to make the pixels bigger.': 'Συμβουλή: γύρισε το κινητό όρθιο για μεγαλύτερα πίξελ.',
+    '1 player': '1 παίκτης', '{n} players': '{n} παίκτες',
+    'Welcome to {team}! Drag pixels from the box into the big square.': 'Καλώς ήρθες στην ομάδα: {team}! Σύρε πίξελ από το κουτί μέσα στο μεγάλο τετράγωνο.',
+    '{ok} of {all} pixels': '{ok} από {all} πίξελ', ' · {n} extra': ' · {n} περιττά', '{place} place · {time}': '{place} θέση · {time}',
+    'Finished! {place} place': 'Τελειώσατε! {place} θέση', '{ok} of {all} pixels · {pct}%': '{ok} από {all} πίξελ · {pct}%',
+    'A quarter done! Great teamwork.': 'Το ένα τέταρτο έτοιμο! Τέλεια ομαδική δουλειά.', 'Halfway there! Keep going!': 'Στη μέση! Συνεχίστε!',
+    'Three quarters done! Almost there!': 'Τα τρία τέταρτα έτοιμα! Σχεδόν φτάσατε!',
+    'You’re on this team': 'Είσαι σε αυτή την ομάδα', 'Switch to this team': 'Πήγαινε σε αυτή την ομάδα', 'Join this team': 'Μπες σε αυτή την ομάδα',
+    'No players yet': 'Κανείς ακόμα', '{name} (you)': '{name} (εσύ)', You: 'Εσύ', Player: 'Παίκτης', '+{n} more': '+{n} ακόμα',
+    'Just you': 'Μόνο εσύ', '{n} playing': '{n} παίζουν', 'Connecting…': 'Σύνδεση…', 'Live · Host': 'Ζωντανά · Διοργανωτής', Live: 'Ζωντανά',
+    'Reconnecting…': 'Επανασύνδεση…', 'You (other tab)': 'Εσύ (άλλη καρτέλα)',
+    'Tip: post the link in Google Classroom or your class chat. Kids can also open the game and type the board code: {code}':
+      'Συμβουλή: βάλε τον σύνδεσμο στο Google Classroom ή στο chat της τάξης. Τα παιδιά μπορούν επίσης να ανοίξουν το παιχνίδι και να γράψουν τον κωδικό: {code}',
+    Copied: 'Αντιγράφηκε', 'Select and copy': 'Επίλεξε και αντίγραψε', Copy: 'Αντιγραφή',
+    '{team} finished!': 'Τερμάτισε: {team}!', '{place} place · {title}': '{place} θέση · {title}', ' · That’s your team!': ' · Η ομάδα σου!',
+    // attributes
+    'Have a board code? Type it here': 'Έχεις κωδικό πίνακα; Γράψ’ τον εδώ', 'Board code': 'Κωδικός πίνακα',
+    'Pixel art board. Drag pixels from each tray onto its canvas.': 'Πίνακας ζωγραφικής με πίξελ. Σύρε πίξελ από κάθε κουτί στον καμβά του.',
+    'Change your name': 'Άλλαξε το όνομά σου', 'How to play': 'Πώς παίζεται', Tools: 'Εργαλεία', 'Move pixels (V)': 'Μετακίνησε πίξελ (V)',
+    'Slide the board around (H)': 'Μετακίνησε τον πίνακα (H)',
+    'Show a faint copy of the picture and mark pixels in the wrong spot': 'Δείχνει ένα αχνό αντίγραφο της εικόνας και σημαδεύει τα πίξελ που είναι σε λάθος θέση',
+    'Undo my last move (Ctrl+Z)': 'Αναίρεση της τελευταίας κίνησης (Ctrl+Z)', 'Go to my painting': 'Πήγαινε στη ζωγραφιά μου', 'See the whole board (0)': 'Δες όλο τον πίνακα (0)',
+    'Zoom out': 'Σμίκρυνση', 'Zoom out (−)': 'Σμίκρυνση (−)', 'Zoom in': 'Μεγέθυνση', 'Zoom in (+)': 'Μεγέθυνση (+)', 'Show the whole board': 'Δες όλο τον πίνακα',
+    'Show everything (0)': 'Δες τα όλα (0)', Scoreboard: 'Βαθμολογία', 'Your first name': 'Το μικρό σου όνομα', 'Board link': 'Σύνδεσμος πίνακα',
+    // blocks of page markup, by data-i18n name
+    homeIntro: 'Οι ομάδες σέρνουν πίξελ από ένα κουτί για να αντιγράψουν μια εικόνα. Όλοι όσοι έχουν τον ίδιο σύνδεσμο παίζουν μαζί την ίδια στιγμή, και κερδίζει η ομάδα που θα τελειώσει πρώτη.',
+    create: 'Φτιάξε νέο πίνακα', open: 'Άνοιγμα', boards: 'Πίνακες που έφτιαξες', invite: 'Πρόσκληση', howToPlay: 'Πώς παίζεται', goMine: 'Στη ζωγραφιά μου',
+    tMove: 'Κίνηση', tSlide: 'Κύλιση', tHint: 'Βοήθεια', tUndo: 'Αναίρεση', tMyart: 'Δική μου', tSeeall: 'Όλα',
+    nameTitle: 'Γεια! Πώς σε λένε;', nameText: 'Η ομάδα σου θα το βλέπει δίπλα στο βελάκι σου πάνω στον πίνακα.', next: 'Συνέχεια',
+    pickTitle: 'Διάλεξε ζωγραφιά!', pickText: 'Κάθε ζωγραφιά είναι μια ομάδα. Μπες σε μία και βοήθησε να αντιγράψετε την εικόνα, πίξελ-πίξελ.',
+    justWatch: 'Θα κοιτάω μόνο, προς το παρόν', close: 'Κλείσιμο', inviteTitle: 'Κάλεσε την ομάδα σου',
+    inviteText: 'Όποιος ανοίξει αυτόν τον σύνδεσμο παίζει μαζί σου σε αυτόν τον πίνακα, ζωντανά. Δεν χρειάζεται σύνδεση. Δουλεύει σε κινητά, τάμπλετ και λάπτοπ.',
+    copy: 'Αντιγραφή', openTab: 'Άνοιξε τον πίνακα σε νέα καρτέλα',
+    step1: 'Κοίτα τη <b>μικρή εικόνα</b> επάνω. Αυτή αντιγράφει η ομάδα σου.',
+    step2: '<b>Σύρε ένα πίξελ</b> από το κουτί κάτω μέσα στο μεγάλο τετράγωνο, στην ίδια θέση που είναι και στην εικόνα.',
+    step3: 'Λάθος θέση; Σύρε το ξανά. Άφησέ το πάνω σε άλλο πίξελ για να <b>αλλάξουν θέση</b>, ή πάτα το δύο φορές για να γυρίσει πίσω.',
+    step4: 'Δουλέψτε μαζί! Κερδίζει η <b>πρώτη ομάδα</b> που θα τελειώσει όλη την εικόνα.',
+    hHelpfulbuttons: 'Χρήσιμα κουμπιά', hFortheteacher: 'Για τον εκπαιδευτικό',
+    ulHelpfulbuttons: '<li>Η <b>Βοήθεια</b> δείχνει ένα αχνό αντίγραφο της εικόνας και βάζει κόκκινη τελεία στα πίξελ που είναι σε λάθος θέση.</li>' +
+      '<li>Η <b>Αναίρεση</b> παίρνει πίσω την τελευταία σου κίνηση. Το κουμπί <b>Δική μου</b> σε γυρνά στη ζωγραφιά σου.</li>' +
+      '<li>Σύρε ένα άδειο σημείο του πίνακα για να μετακινηθείς. Τσίμπημα ή <b>+ / −</b> για ζουμ.</li>',
+    ulFortheteacher: '<li>Πάτα <b>Πρόσκληση</b> για να αντιγράψεις τον σύνδεσμο του πίνακα. Όλοι όσοι τον ανοίγουν παίζουν στον ίδιο πίνακα. Οι κινήσεις φαίνονται σε περίπου ένα δευτερόλεπτο.</li>' +
+      '<li>Όποιος έφτιαξε τον πίνακα είναι ο διοργανωτής και μπορεί να πατήσει <b>Επαναφορά</b> κάτω από μια ζωγραφιά για νέο γύρο.</li>',
+  };
+  const MISSING = window.__missingText = new Set();
+  /** Translate an English text (with {name} slots) into the page language. */
+  function tr(en, vars) {
+    let out = en;
+    if (LANG === 'el') { if (Object.prototype.hasOwnProperty.call(EL, en)) out = EL[en]; else MISSING.add(en); }
+    return vars ? out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : out;
+  }
+  const ordinal = n => (LANG === 'el' ? n + 'η' : (['', '1st', '2nd', '3rd'][n] || n + 'th'));
+  function setLang(l) {
+    try { localStorage.setItem('pa-lang', l); } catch (e) { /* storage blocked */ }
+    const q = new URLSearchParams(location.search); q.delete('lang');
+    location.replace(location.pathname + (q.toString() ? '?' + q : ''));
+  }
+  (function applyStaticText() {
+    if (LANG === 'el') {
+      document.querySelectorAll('[data-i18n]').forEach(e => { const k = e.dataset.i18n; if (EL[k] !== undefined) e.innerHTML = EL[k]; else MISSING.add('#' + k); });
+      document.querySelectorAll('[data-i18n-attr]').forEach(e => e.dataset.i18nAttr.split(',').forEach(a => { const v = e.getAttribute(a); if (v) e.setAttribute(a, tr(v)); }));
+    }
+    const other = LANG === 'el' ? 'en' : 'el';
+    const hb = document.getElementById('langHome'), gb = document.getElementById('langBtn');
+    hb.textContent = other === 'el' ? 'Ελληνικά' : 'English'; hb.lang = other;
+    gb.textContent = other === 'el' ? 'ΕΛ' : 'EN'; gb.title = other === 'el' ? 'Ελληνικά' : 'English'; gb.setAttribute('aria-label', gb.title);
+    hb.addEventListener('click', () => setLang(other)); gb.addEventListener('click', () => setLang(other));
+  })();
   const G = window.PixelArts;
   const { CELL, SW, GAP, N, HEAD_H, EASEL_TOP, EASEL_H, FX, FY, TRAY_TOP, TRAY_H, TEAM_TOP, TEAM_H, ST_H, PAL, ARTS, byArt } = G;
   const MINX = G.B.MINX, MAXX = G.B.MAXX, MINY = G.B.MINY, MAXY = G.B.MAXY;
@@ -534,7 +645,7 @@ window.PixelArts = (function buildPixelArts_() {
       r[fn](...args);
     });
   }
-  const roomUrl = code => (BOOT.url || location.href.split('?')[0]) + '?room=' + code;
+  const roomUrl = code => (BOOT.url || location.href.split('?')[0]) + '?room=' + code + (LANG === 'el' ? '&lang=el' : '');
   function setRoomInUrl(code) {
     try {
       if (BOOT.api) history.replaceState(null, '', code ? '?room=' + code : location.pathname);
@@ -572,12 +683,12 @@ window.PixelArts = (function buildPixelArts_() {
       a.href = roomUrl(b.code); a.target = '_top';
       a.addEventListener('click', e => { e.preventDefault(); openRoom(b.code); });
       el('span', '', a).textContent = b.code;
-      el('small', '', a).textContent = new Date(b.t).toLocaleDateString();
+      el('small', '', a).textContent = new Date(b.t).toLocaleDateString(LANG === 'el' ? 'el-GR' : undefined);
     });
   }
   function openRoom(code) { setRoomInUrl(code); startGame(code); }
   $('#createBtn').addEventListener('click', async () => {
-    const b = $('#createBtn'); b.disabled = true; b.textContent = 'Creating your board…';
+    const b = $('#createBtn'); b.disabled = true; b.textContent = tr('Creating your board…');
     try {
       const r = await rpc('createRoom');
       if (!r || r.error) throw new Error(r && r.error);
@@ -587,14 +698,14 @@ window.PixelArts = (function buildPixelArts_() {
       openRoom(r.code);
       S.inviteAfterJoin = true;
     } catch (e) {
-      showHome('Couldn’t create a board just now. Please try again in a moment.');
-    } finally { b.disabled = false; b.textContent = 'Create a new board'; }
+      showHome(tr('Couldn’t create a board just now. Please try again in a moment.'));
+    } finally { b.disabled = false; b.textContent = tr('Create a new board'); }
   });
   $('#joinForm').addEventListener('submit', e => {
     e.preventDefault();
     let v = $('#joinCode').value.trim().toLowerCase();
     const m = v.match(/room=([a-z0-9]{4,12})/); if (m) v = m[1];
-    if (!/^[a-z0-9]{4,12}$/.test(v)) { showHome('That code doesn’t look right. Codes are 6 letters and numbers.'); return; }
+    if (!/^[a-z0-9]{4,12}$/.test(v)) { showHome(tr('That code doesn’t look right. Codes are 6 letters and numbers.')); return; }
     openRoom(v);
   });
 
@@ -603,24 +714,24 @@ window.PixelArts = (function buildPixelArts_() {
     const box = el('section', 'intro', $('#world'));
     box.style.cssText = `left:${INTRO_X}px;width:${INTRO_W * CELL}px`;
     el('h1', '', box).innerHTML = 'Pixel Art <span>Contest</span>';
-    el('div', 'bubble', box).textContent = 'Have you ever thought about how the computer draws? With pixels! Pick your painting and your team, and write your name underneath. Good luck!';
+    el('div', 'bubble', box).textContent = tr('Have you ever thought about how the computer draws? With pixels! Pick your painting and your team, and write your name underneath. Good luck!');
     const arts = el('div', 'intro-arts', box);
     ARTS.forEach(a => {
       const c = el('div', 'intro-art', arts);
       paint(el('canvas', '', c), a);
       const chips = el('div', 'chips', c);
       a.order.forEach(k => { el('i', '', chips).style.background = PAL[k]; });
-      el('b', '', c).textContent = `Art ${a.i + 1} · ${a.title}`;
+      el('b', '', c).textContent = tr('Art {n} · {title}', { n: a.i + 1, title: tr(a.title) });
     });
-    el('ol', '', box).innerHTML = '<li><b>Join a team</b> under the painting you like.</li><li><b>Drag pixels</b> from the tray up to the canvas.</li><li><b>Match the picture</b> in the corner, pixel for pixel.</li><li><b>Finish first</b> to win the contest.</li>';
+    el('ol', '', box).innerHTML = tr('<li><b>Join a team</b> under the painting you like.</li><li><b>Drag pixels</b> from the tray up to the canvas.</li><li><b>Match the picture</b> in the corner, pixel for pixel.</li><li><b>Finish first</b> to win the contest.</li>');
   }
 
   function buildStations() {
     ARTS.forEach(a => {
       const st = el('section', 'station', $('#world'));
       st.style.cssText = `left:${a.ox}px;top:0;width:${SW * CELL}px;height:${ST_H * CELL}px`;
-      st.setAttribute('aria-label', `Art ${a.i + 1}: ${a.title}`);
-      el('div', 'st-label', st).innerHTML = `<b>Art ${a.i + 1}</b> · ${a.title}`;
+      st.setAttribute('aria-label', tr('Art {n}: {title}', { n: a.i + 1, title: tr(a.title) }));
+      el('div', 'st-label', st).innerHTML = tr('<b>Art {n}</b> · {title}', { n: a.i + 1, title: tr(a.title) });
       const card = el('div', 'st-card', st);
       const head = el('div', 'st-head', card);
       head.style.cssText = `height:${HEAD_H * CELL}px;padding:0 ${CELL}px`;
@@ -637,21 +748,21 @@ window.PixelArts = (function buildPixelArts_() {
       frame.style.cssText = `left:${FX * CELL}px;top:${FY * CELL}px;width:${N * CELL}px;height:${N * CELL}px;background:${PAL[a.bg]}`;
       paint(el('canvas', 'hint', frame), a);
       el('div', 'grid', frame).style.backgroundSize = `${CELL}px ${CELL}px`;
-      const fhint = el('div', 'frame-hint', frame); fhint.textContent = 'Drag pixels from the box below into this square';
+      const fhint = el('div', 'frame-hint', frame); fhint.textContent = tr('Drag pixels from the box below into this square');
       const tray = el('div', 'tray', card); tray.style.cssText = `top:${TRAY_TOP * CELL}px;height:${TRAY_H * CELL}px`;
-      el('span', '', tray).textContent = 'Pixel box';
+      el('span', '', tray).textContent = tr('Pixel box');
 
       const tm = el('div', 'team', card);
       tm.style.cssText = `top:${TEAM_TOP * CELL}px;height:${TEAM_H * CELL}px;padding:0 ${CELL}px`;
       const r1 = el('div', 'team-row', tm);
-      const l = el('label', '', r1); l.textContent = 'Team name'; l.htmlFor = 'team-' + a.id;
+      const l = el('label', '', r1); l.textContent = tr('Team name'); l.htmlFor = 'team-' + a.id;
       const input = el('input', '', r1);
-      input.id = 'team-' + a.id; input.maxLength = 32; input.autocomplete = 'off'; input.placeholder = 'Name your team!';
+      input.id = 'team-' + a.id; input.maxLength = 32; input.autocomplete = 'off'; input.placeholder = tr('Name your team!');
       const r2 = el('div', 'team-row', tm);
-      const roster = el('div', 'roster', r2); roster.setAttribute('aria-label', 'Players on this team');
-      const join = el('button', 'btn', r2); join.type = 'button'; join.textContent = 'Join team';
-      const reset = el('button', 'btn ghost small', r2); reset.type = 'button'; reset.textContent = 'Reset';
-      reset.title = 'Send every pixel back to the tray and start a new round';
+      const roster = el('div', 'roster', r2); roster.setAttribute('aria-label', tr('Players on this team'));
+      const join = el('button', 'btn', r2); join.type = 'button'; join.textContent = tr('Join team');
+      const reset = el('button', 'btn ghost small', r2); reset.type = 'button'; reset.textContent = tr('Reset');
+      reset.title = tr('Send every pixel back to the tray and start a new round');
 
       const layer = el('div', 'px-layer', st);
       a.pixels.forEach(p => {
@@ -667,16 +778,16 @@ window.PixelArts = (function buildPixelArts_() {
         const v = input.value.trim().slice(0, 32);
         if (v === S.meta[a.id].team) return;
         S.meta[a.id].team = v; schedule();
-        act({ t: 'team', a: a.id, name: v }).then(r => { if (r && r.ok === false && r.why === 'team') toast('Only players on this team can rename it.'); });
+        act({ t: 'team', a: a.id, name: v }).then(r => { if (r && r.ok === false && r.why === 'team') toast(tr('Only players on this team can rename it.')); });
       });
       join.addEventListener('click', () => joinTeam(a, true));
       reset.addEventListener('click', () => {
         if (!reset.classList.contains('armed')) {
-          reset.classList.add('armed'); reset.textContent = 'Click again';
-          clearTimeout(reset._t); reset._t = setTimeout(() => { reset.classList.remove('armed'); reset.textContent = 'Reset'; }, 3000);
+          reset.classList.add('armed'); reset.textContent = tr('Click again');
+          clearTimeout(reset._t); reset._t = setTimeout(() => { reset.classList.remove('armed'); reset.textContent = tr('Reset'); }, 3000);
           return;
         }
-        reset.classList.remove('armed'); reset.textContent = 'Reset';
+        reset.classList.remove('armed'); reset.textContent = tr('Reset');
         resetArt(a);
       });
       a.dom = { team, matched, timer, fill, place, input, roster, join, reset, drop, fhint, card: st };
@@ -687,7 +798,7 @@ window.PixelArts = (function buildPixelArts_() {
     const box = $('#scores');
     ARTS.forEach(a => {
       const b = el('button', 'score', box); b.type = 'button';
-      b.setAttribute('aria-label', `Go to Art ${a.i + 1}`);
+      b.setAttribute('aria-label', tr('Go to Art {n}', { n: a.i + 1 }));
       paint(el('canvas', '', b), a);
       const name = el('div', 'name', b); const n1 = el('span', '', name), n2 = el('span', '', name);
       const fill = el('i', '', el('div', 'bar', b));
@@ -728,14 +839,13 @@ window.PixelArts = (function buildPixelArts_() {
   }
   const inFrame = (x, y) => x >= FX && x < FX + N && y >= FY && y < FY + N;
   const correctAt = (a, p, x, y) => inFrame(x, y) && a.rows[y - FY][x - FX] === p.c;
-  const teamName = a => S.meta[a.id].team || `Team ${a.i + 1}`;
+  const teamName = a => S.meta[a.id].team || tr('Team {n}', { n: a.i + 1 });
   function fmt(ms) { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   function places() {
     const done = ARTS.filter(a => S.meta[a.id].doneAt).sort((p, q) => S.meta[p.id].doneAt - S.meta[q.id].doneAt);
     const m = {}; done.forEach((a, i) => { m[a.id] = i + 1; }); return m;
   }
-  const ORD = ['', '1st', '2nd', '3rd'];
-
+  
   // ---------- server ----------
   function applyState(state, v, force) {
     if (!state || (!force && v < S.v)) return;
@@ -754,7 +864,7 @@ window.PixelArts = (function buildPixelArts_() {
       }
       for (const [pid, q] of map) { const o = old.get(pid); if (!o || o.x !== q.x || o.y !== q.y) S.recent.delete(a.id + ':' + pid); }
       S.pos[a.id] = map;
-      if (S.ready && before !== m.round) { S.undo = S.undo.filter(u => u.a !== a); toast(`${a.title} was reset. New round!`); }
+      if (S.ready && before !== m.round) { S.undo = S.undo.filter(u => u.a !== a); toast(tr('{title} was reset. New round!', { title: tr(a.title) })); }
     }
     S.players = Array.isArray(state.players) ? state.players.filter(p => p && typeof p.cid === 'string') : [];
     S.playersBy = new Map(S.players.map(p => [p.cid, p]));
@@ -769,7 +879,7 @@ window.PixelArts = (function buildPixelArts_() {
     let r;
     try { r = await rpc('joinRoom', S.code, CID, S.name, S.hostKey); }
     catch (e) { setPhase('reconnecting'); setTimeout(join, 2500); return; }
-    if (r && r.error === 'no_room') { showHome(`We couldn’t find board “${S.code}”. It may have been removed. Start a new one?`); setRoomInUrl(''); return; }
+    if (r && r.error === 'no_room') { showHome(tr('We couldn’t find board “{code}”. It may have been removed. Start a new one?', { code: S.code })); setRoomInUrl(''); return; }
     if (!r || r.error) { setTimeout(join, 1500); return; }
     S.conn = r.conn; S.host = !!r.host;
     applyState(r.state, r.v, true);
@@ -780,7 +890,7 @@ window.PixelArts = (function buildPixelArts_() {
       else if (!S.inviteAfterJoin) setTimeout(openPicker, 250);
     }
     if (S.inviteAfterJoin) { S.inviteAfterJoin = false; setTimeout(openInvite, 300); }
-    if (S.host && !lsGet('pac-hosttip-' + S.code)) { lsSet('pac-hosttip-' + S.code, '1'); setTimeout(() => toast('You created this board, so you’re the host. You can reset paintings.'), 1800); }
+    if (S.host && !lsGet('pac-hosttip-' + S.code)) { lsSet('pac-hosttip-' + S.code, '1'); setTimeout(() => toast(tr('You created this board, so you’re the host. You can reset paintings.')), 1800); }
     if (!S.polling) pollLoop();
   }
 
@@ -792,7 +902,7 @@ window.PixelArts = (function buildPixelArts_() {
       try {
         const r = await rpc('poll', S.code, S.conn, CID, S.v, presenceNow());
         if (S.code !== code) break;
-        if (r && r.error === 'no_room') { showHome(`Board “${code}” is no longer available.`); break; }
+        if (r && r.error === 'no_room') { showHome(tr('Board “{code}” is no longer available.', { code })); break; }
         if (r && r.error === 'bad_request') { S.conn = ''; join(); break; }
         if (r && !r.error) {
           S.peers = Array.isArray(r.peers) ? r.peers : [];
@@ -839,23 +949,23 @@ window.PixelArts = (function buildPixelArts_() {
   }
   function joinTeam(a, announce) {
     S.localTeam = a.id; schedule();
-    act({ t: 'join', a: a.id }).then(r => { if (!r) { S.localTeam = null; toast('Couldn’t join the team. Check your connection.'); schedule(); } });
-    if (announce) toast(`You joined ${teamName(a)}.`);
+    act({ t: 'join', a: a.id }).then(r => { if (!r) { S.localTeam = null; toast(tr('Couldn’t join the team. Check your connection.')); schedule(); } });
+    if (announce) toast(tr('You joined {team}.', { team: teamName(a) }));
   }
   function resetArt(a) {
     act({ t: 'reset', a: a.id }).then(r => {
-      if (r && r.ok === false && r.why === 'host') toast('Only the person who created this board can reset it.');
+      if (r && r.ok === false && r.why === 'host') toast(tr('Only the person who created this board can reset it.'));
     });
   }
 
   // ---------- moves ----------
   function canDragHere(a) {
-    if (S.phase !== 'live') { toast('Connecting to the board… try again in a second.'); return false; }
+    if (S.phase !== 'live') { toast(tr('Connecting to the board… try again in a second.')); return false; }
     const t = myTeam();
     if (!t) { joinTeam(a, true); return true; }
     if (t === a.id) return true;
     const mine = byArt[t];
-    toast(`You’re on ${teamName(mine)} (Art ${mine.i + 1}).`, { label: `Switch to Art ${a.i + 1}`, run: () => joinTeam(a, true) });
+    toast(tr('You’re on {team} (Art {n}).', { team: teamName(mine), n: mine.i + 1 }), { label: tr('Switch to Art {n}', { n: a.i + 1 }), run: () => joinTeam(a, true) });
     return false;
   }
   function move(a, p, tx, ty, record) {
@@ -870,9 +980,9 @@ window.PixelArts = (function buildPixelArts_() {
     schedule();
     act({ t: 'drop', a: a.id, p: p.id, x: tx, y: ty }).then(r => {
       for (const [k, v] of S.pending) if (v.seq === seq) S.pending.delete(k);
-      if (!r) toast('That move didn’t save. Check your connection and try again.');
-      else if (r.ok === false && r.why === 'held') toast('Someone else is moving that pixel.');
-      else if (r.ok === false && r.why === 'team') toast('That painting belongs to another team.');
+      if (!r) toast(tr('That move didn’t save. Check your connection and try again.'));
+      else if (r.ok === false && r.why === 'held') toast(tr('Someone else is moving that pixel.'));
+      else if (r.ok === false && r.why === 'team') toast(tr('That painting belongs to another team.'));
       schedule();
     });
   }
@@ -883,7 +993,7 @@ window.PixelArts = (function buildPixelArts_() {
       const q = pos(u.a, u.p);
       if (q.x === u.to.x && q.y === u.to.y) { move(u.a, u.p, u.from.x, u.from.y, false); return; }
     }
-    toast('Nothing to undo.');
+    toast(tr('Nothing to undo.'));
   }
 
   // ---------- view ----------
@@ -920,7 +1030,7 @@ window.PixelArts = (function buildPixelArts_() {
     const a = byArt[t], short = board.getBoundingClientRect().height < 520;
     // Short screens (a phone held sideways): canvas + pixel box only; the team bar shows the picture.
     fitRect(a.ox - 8, (short ? EASEL_TOP * CELL : -8), a.ox + SW * CELL + 8, (TRAY_TOP + TRAY_H) * CELL + 8);
-    if (short && matchMedia('(pointer: coarse)').matches && !S.rotateTip) { S.rotateTip = true; toast('Tip: turn your phone upright to make the pixels bigger.'); }
+    if (short && matchMedia('(pointer: coarse)').matches && !S.rotateTip) { S.rotateTip = true; toast(tr('Tip: turn your phone upright to make the pixels bigger.')); }
   }
   function openPicker() {
     const box = $('#picks'); box.textContent = '';
@@ -929,11 +1039,11 @@ window.PixelArts = (function buildPixelArts_() {
       paint(el('canvas', '', b), a);
       el('b', '', b).textContent = teamName(a);
       const n = S.players.filter(p => p.art === a.id).length;
-      el('small', '', b).textContent = `${a.title} · ${n === 1 ? '1 player' : n + ' players'}`;
+      el('small', '', b).textContent = `${tr(a.title)} · ${n === 1 ? tr('1 player') : tr('{n} players', { n })}`;
       b.addEventListener('click', () => {
         $('#pickDlg').hidden = true;
         joinTeam(a, false); goMine();
-        toast(`Welcome to ${teamName(a)}! Drag pixels from the box into the big square.`);
+        toast(tr('Welcome to {team}! Drag pixels from the box into the big square.', { team: teamName(a) }));
       });
     });
     openDlg('#pickDlg');
@@ -969,34 +1079,34 @@ window.PixelArts = (function buildPixelArts_() {
 
       const pct = Math.round(sc.ok / a.figure * 100), d = a.dom, s = a.sdom, place = pl[a.id];
       d.team.textContent = teamName(a);
-      d.matched.textContent = `${sc.ok} of ${a.figure} pixels` + (sc.stray ? ` · ${sc.stray} extra` : '');
+      d.matched.textContent = tr('{ok} of {all} pixels', { ok: sc.ok, all: a.figure }) + (sc.stray ? tr(' · {n} extra', { n: sc.stray }) : '');
       const t = m.startedAt ? fmt((m.doneAt || Date.now()) - m.startedAt) : '';
       d.timer.textContent = t;
       d.fill.style.width = pct + '%';
       d.fhint.hidden = sc.placed > 0;
       d.card.classList.toggle('done', !!m.doneAt);
-      d.place.hidden = !place; if (place) { d.place.textContent = `${ORD[place] || place + 'th'} place · ${t}`; d.place.className = 'place p' + place; }
+      d.place.hidden = !place; if (place) { d.place.textContent = tr('{place} place · {time}', { place: ordinal(place), time: t }); d.place.className = 'place p' + place; }
       // My-team bar and cheer-up messages
       if (a.id === mine) {
         $('#mtName').textContent = teamName(a);
-        $('#mtProg').textContent = m.doneAt ? `Finished! ${ORD[place] || ''} place` : `${sc.ok} of ${a.figure} pixels · ${pct}%`;
+        $('#mtProg').textContent = m.doneAt ? tr('Finished! {place} place', { place: place ? ordinal(place) : '' }) : tr('{ok} of {all} pixels · {pct}%', { ok: sc.ok, all: a.figure, pct });
         $('#mtFill').style.width = pct + '%';
         if (S.mtArt !== a.id) { paint($('#mtRef'), a); S.mtArt = a.id; }
         const step = Math.floor(pct / 25) * 25, key = a.id + ':' + m.round;
         if (S.milestone[key] === undefined) S.milestone[key] = step;
         else if (step > S.milestone[key] && step < 100) {
           S.milestone[key] = step;
-          toast(step === 25 ? 'A quarter done! Great teamwork.' : step === 50 ? 'Halfway there! Keep going!' : 'Three quarters done! Almost there!');
+          toast(tr(step === 25 ? 'A quarter done! Great teamwork.' : step === 50 ? 'Halfway there! Keep going!' : 'Three quarters done! Almost there!'));
         }
       }
       s.n1.textContent = teamName(a);
-      s.n2.textContent = place ? (ORD[place] || place + 'th') : pct + '%';
+      s.n2.textContent = place ? ordinal(place) : pct + '%';
       s.fill.style.width = pct + '%';
       s.b.classList.toggle('done', !!m.doneAt);
       if (document.activeElement !== d.input && d.input.value !== m.team) d.input.value = m.team;
       d.input.disabled = !!mine && mine !== a.id && !S.host;
       d.join.disabled = mine === a.id;
-      d.join.textContent = mine === a.id ? 'You’re on this team' : (mine ? 'Switch to this team' : 'Join this team');
+      d.join.textContent = tr(mine === a.id ? 'You’re on this team' : (mine ? 'Switch to this team' : 'Join this team'));
       d.reset.hidden = !S.host;
     }
     $('#myteam').hidden = !mine;
@@ -1026,14 +1136,14 @@ window.PixelArts = (function buildPixelArts_() {
       const box = a.dom.roster; box.textContent = '';
       let list = S.players.filter(p => p.art === a.id && !(p.cid === CID && S.localTeam && S.localTeam !== a.id));
       if (S.localTeam === a.id && !list.some(p => p.cid === CID)) list = list.concat([{ cid: CID, name: S.name, color: '#ff6a3d', art: a.id }]);
-      if (!list.length) { el('span', 'empty', box).textContent = 'No players yet'; continue; }
+      if (!list.length) { el('span', 'empty', box).textContent = tr('No players yet'); continue; }
       list.slice(0, 8).forEach(p => {
         const isMe = p.cid === CID;
         const chip = el('span', 'who' + (isMe ? ' me' : '') + (online.has(p.cid) ? '' : ' away'), box);
         chip.appendChild(initialFace(p.name, p.color));
-        el('span', '', chip).textContent = isMe ? `${p.name || 'You'} (you)` : (p.name || 'Player');
+        el('span', '', chip).textContent = isMe ? tr('{name} (you)', { name: p.name || tr('You') }) : (p.name || tr('Player'));
       });
-      if (list.length > 8) el('span', 'empty', box).textContent = `+${list.length - 8} more`;
+      if (list.length > 8) el('span', 'empty', box).textContent = tr('+{n} more', { n: list.length - 8 });
     }
   }
   let peopleKey = '';
@@ -1045,18 +1155,18 @@ window.PixelArts = (function buildPixelArts_() {
     online.slice(0, 5).forEach(cid => {
       const p = S.playersBy.get(cid);
       const f = initialFace(cid === CID ? S.name : (p && p.name), p && p.color);
-      f.title = cid === CID ? `${S.name || 'You'} (you)` : ((p && p.name) || 'Player');
+      f.title = cid === CID ? tr('{name} (you)', { name: S.name || tr('You') }) : ((p && p.name) || tr('Player'));
       box.appendChild(f);
     });
     if (online.length > 5) { const m = el('span', 'ini more', box); m.textContent = '+' + (online.length - 5); }
-    $('#count').textContent = online.length === 1 ? 'Just you' : `${online.length} playing`;
+    $('#count').textContent = online.length === 1 ? tr('Just you') : tr('{n} playing', { n: online.length });
   }
   function setPhase(p) { S.phase = p; renderStatus(); }
   function renderStatus() {
     const st = $('#status');
-    let cls = 'status', text = 'Connecting…';
-    if (S.phase === 'live') { cls += ' live'; text = S.host ? 'Live · Host' : 'Live'; }
-    else if (S.phase === 'reconnecting') { cls += ' warn'; text = 'Reconnecting…'; }
+    let cls = 'status', text = tr('Connecting…');
+    if (S.phase === 'live') { cls += ' live'; text = tr(S.host ? 'Live · Host' : 'Live'); }
+    else if (S.phase === 'reconnecting') { cls += ' warn'; text = tr('Reconnecting…'); }
     if (st.className !== cls) st.className = cls;
     if (st.textContent !== text) st.textContent = text;
   }
@@ -1091,7 +1201,7 @@ window.PixelArts = (function buildPixelArts_() {
       e.style.setProperty('--pc', col); e.style.setProperty('--pt', ink(col));
       e.style.transform = `translate(${sx - 2}px,${sy - 2}px)`;
       const pl = S.playersBy.get(cid);
-      const name = cid === CID ? 'You (other tab)' : ((pl && pl.name) || 'Player');
+      const name = cid === CID ? tr('You (other tab)') : ((pl && pl.name) || tr('Player'));
       const tag = e.lastChild; if (tag.textContent !== name) tag.textContent = name;
     }
     for (const [k, e] of curEls) if (!live.has(k)) { e.remove(); curEls.delete(k); }
@@ -1164,7 +1274,7 @@ window.PixelArts = (function buildPixelArts_() {
   }
   function startDrag(e, pxEl) {
     const a = byArt[pxEl.dataset.a], p = a.byId.get(pxEl.dataset.p);
-    if (S.held.has(p.key)) { toast('Someone else is moving that pixel.'); return; }
+    if (S.held.has(p.key)) { toast(tr('Someone else is moving that pixel.')); return; }
     if (!canDragHere(a)) return;
     const q = pos(a, p), w = toWorld(e.clientX, e.clientY);
     S.drag = { a, p, pid: e.pointerId, offX: w.x - a.ox - q.x * CELL, offY: w.y - q.y * CELL, px: q.x * CELL, py: q.y * CELL, sx: e.clientX, sy: e.clientY, moved: false };
@@ -1230,7 +1340,7 @@ window.PixelArts = (function buildPixelArts_() {
   function openInvite() {
     $('#inviteLink').value = roomUrl(S.code);
     $('#inviteOpen').href = roomUrl(S.code);
-    $('#inviteCode').textContent = `Tip: post the link in Google Classroom or your class chat. Kids can also open the game and type the board code: ${S.code}`;
+    $('#inviteCode').textContent = tr('Tip: post the link in Google Classroom or your class chat. Kids can also open the game and type the board code: {code}', { code: S.code });
     openDlg('#inviteDlg');
     setTimeout(() => $('#inviteLink').select(), 40);
   }
@@ -1242,8 +1352,8 @@ window.PixelArts = (function buildPixelArts_() {
       const f = $('#inviteLink'); f.select();
       try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
     }
-    $('#copyBtn').textContent = ok ? 'Copied' : 'Select and copy';
-    setTimeout(() => { $('#copyBtn').textContent = 'Copy'; }, 2000);
+    $('#copyBtn').textContent = tr(ok ? 'Copied' : 'Select and copy');
+    setTimeout(() => { $('#copyBtn').textContent = tr('Copy'); }, 2000);
   });
   $('#faces').addEventListener('click', () => { $('#nameInput').value = S.name; openDlg('#nameDlg', '#nameInput'); });
   $('#nameForm').addEventListener('submit', e => {
@@ -1287,8 +1397,8 @@ window.PixelArts = (function buildPixelArts_() {
   function celebrate(a) {
     const place = places()[a.id] || 1, w = $('#win');
     paint($('#winArt'), a);
-    $('#winTitle').textContent = `${teamName(a)} finished!`;
-    $('#winSub').textContent = `${ORD[place] || place + 'th'} place · ${a.title}` + (a.id === myTeam() ? ' · That’s your team!' : '');
+    $('#winTitle').textContent = tr('{team} finished!', { team: teamName(a) });
+    $('#winSub').textContent = tr('{place} place · {title}', { place: ordinal(place), title: tr(a.title) }) + (a.id === myTeam() ? tr(' · That’s your team!') : '');
     w.hidden = false; clearTimeout(S.winT); S.winT = setTimeout(() => { w.hidden = true; }, 4500);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const c = $('#confetti'), g = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
