@@ -267,6 +267,7 @@ body { touch-action: manipulation; }
   #tools { top: auto; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); flex-direction: row; justify-content: space-between; }
   #tools .tool.lab { flex: 1; width: auto; height: 50px; }
   #tools .sep { width: 1px; height: auto; margin: 6px 2px; }
+  #toolHand { display: none; }   /* on a phone, dragging an empty spot already slides the board */
   #zoom { display: none; }
   #toast { bottom: calc(148px + env(safe-area-inset-bottom, 0px)); }
 }
@@ -283,7 +284,28 @@ body { touch-action: manipulation; }
   #tools { top: calc(60px + env(safe-area-inset-top, 0px)); }
   .tool.lab { height: 42px; }
   .tool.lab span { display: none; }
+  #toolHand { display: none; }
   #toast { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+}
+/* ---------- selecting several pixels ---------- */
+#board.tool-multi { cursor: crosshair; }
+.px.sel, .px.in-frame.sel { border-radius: 2px; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent); z-index: 6; }
+.px.dragging.sel { box-shadow: 0 10px 18px rgba(0, 0, 0, .4), 0 0 0 2px #fff, 0 0 0 4px var(--accent); z-index: 20; }
+#marquee { position: absolute; left: 0; top: 0; border: 2px dashed var(--accent); background: rgba(255, 106, 61, .12); border-radius: 4px; pointer-events: none; z-index: 5; }
+#selbar { left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; white-space: nowrap; z-index: 31; }
+#selCount { font-weight: 800; font-variant-numeric: tabular-nums; }
+body.has-sel #toast { bottom: calc(146px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 860px) {
+  #selbar { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
+  body.has-sel #toast { bottom: calc(192px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 560px) and (min-height: 521px) {
+  #selbar { bottom: calc(146px + env(safe-area-inset-bottom, 0px)); }
+  body.has-sel #toast { bottom: calc(206px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-height: 520px) {
+  #selbar { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  body.has-sel #toast { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .px, .cur, .bar i { transition: none !important; }
@@ -386,6 +408,7 @@ window.PixelArts = (function buildPixelArts_() {
   <div id="board" class="dots" role="application" aria-label="Pixel art board. Drag pixels from each tray onto its canvas." data-i18n-attr="aria-label">
     <div id="world"></div>
     <div id="cursors"></div>
+    <div id="marquee" hidden></div>
   </div>
 
   <header id="brand" class="panel">
@@ -413,6 +436,9 @@ window.PixelArts = (function buildPixelArts_() {
     <button class="tool lab" id="toolSelect" type="button" aria-pressed="true" title="Move pixels (V)" data-i18n-attr="title">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3l14 7.5-6.2 1.6L10 18.5z"/></svg><span data-i18n="tMove">Move</span>
     </button>
+    <button class="tool lab" id="toolMulti" type="button" aria-pressed="false" title="Select several pixels: tap them or drag a box around them (S). On a computer you can also hold Shift." data-i18n-attr="title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2" stroke-dasharray="3.2 3"/><rect x="8.5" y="8.5" width="7" height="7" rx="1" fill="currentColor" stroke="none"/></svg><span data-i18n="tSelect">Select</span>
+    </button>
     <button class="tool lab" id="toolHand" type="button" aria-pressed="false" title="Slide the board around (H)" data-i18n-attr="title">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.6a6 6 0 0 1-4.6-2.2L3.6 15a1.6 1.6 0 0 1 2.5-2L8 15"/></svg><span data-i18n="tSlide">Slide</span>
     </button>
@@ -439,6 +465,7 @@ window.PixelArts = (function buildPixelArts_() {
     <button class="tool" id="zoomFit" type="button" aria-label="Show the whole board" title="Show everything (0)" data-i18n-attr="aria-label,title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
 
+  <div id="selbar" class="panel" hidden><span id="selCount"></span><button class="btn small" id="selHome" type="button" data-i18n="selHome">Back to box</button><button class="btn small ghost" id="selClear" type="button" aria-label="Clear selection" title="Clear selection" data-i18n-attr="aria-label,title">✕</button></div>
   <div id="scores" class="panel" aria-label="Scoreboard" data-i18n-attr="aria-label"></div>
 </div>
 
@@ -495,6 +522,7 @@ window.PixelArts = (function buildPixelArts_() {
       <ul data-i18n="ulHelpfulbuttons">
         <li><b>Hint</b> shows a faint copy of the picture and puts a red dot on pixels in the wrong spot.</li>
         <li><b>Undo</b> takes back your last move. <b>My art</b> jumps back to your painting.</li>
+        <li><b>Select</b> picks several pixels at once: tap them, or drag a box around them (on a computer you can also hold <kbd>Shift</kbd>). Drag one of them and they all move together. <b>Back to box</b> sends them all home.</li>
         <li>Drag an empty part of the board to slide around. Pinch or use <b>+ / −</b> to zoom.</li>
       </ul>
     </div>
@@ -553,7 +581,14 @@ window.PixelArts = (function buildPixelArts_() {
     'You’re on {team} (Art {n}).': 'Είσαι στην ομάδα: {team} (ζωγραφιά {n}).', 'Switch to Art {n}': 'Πήγαινε στη ζωγραφιά {n}',
     'That move didn’t save. Check your connection and try again.': 'Η κίνηση δεν αποθηκεύτηκε. Έλεγξε τη σύνδεση και δοκίμασε ξανά.',
     'Someone else is moving that pixel.': 'Κάποιος άλλος μετακινεί αυτό το πίξελ.', 'That painting belongs to another team.': 'Αυτή η ζωγραφιά ανήκει σε άλλη ομάδα.',
-    'Nothing to undo.': 'Δεν υπάρχει κάτι για αναίρεση.', 'Tip: turn your phone upright to make the pixels bigger.': 'Συμβουλή: γύρισε το κινητό όρθιο για μεγαλύτερα πίξελ.',
+    'Nothing to undo.': 'Δεν υπάρχει κάτι για αναίρεση.',
+    'Select several pixels: tap them or drag a box around them (S). On a computer you can also hold Shift.': 'Διάλεξε πολλά πίξελ: πάτα τα ή σύρε ένα πλαίσιο γύρω τους (S). Σε υπολογιστή κράτα και το Shift.',
+    'Tap pixels to select them, or drag a box around them. Then drag one of them to move them all.': 'Πάτα πίξελ για να τα επιλέξεις ή σύρε ένα πλαίσιο γύρω τους. Μετά σύρε ένα από αυτά για να τα μετακινήσεις όλα.',
+    '{n} selected': 'Επιλεγμένα: {n}', 'Clear selection': 'Καθάρισε την επιλογή',
+    'Someone else is moving one of those pixels.': 'Κάποιος άλλος μετακινεί ένα από αυτά τα πίξελ.',
+    'Those pixels didn’t move. Check your connection and try again.': 'Τα πίξελ δεν μετακινήθηκαν. Έλεγξε τη σύνδεση και δοκίμασε ξανά.',
+    'Join a team first, then select its pixels.': 'Μπες πρώτα σε μια ομάδα και μετά διάλεξε τα πίξελ της.',
+    'You can only select pixels of your own painting.': 'Μπορείς να επιλέξεις μόνο πίξελ της δικής σου ζωγραφιάς.', 'Tip: turn your phone upright to make the pixels bigger.': 'Συμβουλή: γύρισε το κινητό όρθιο για μεγαλύτερα πίξελ.',
     'Tip: drag an empty spot to slide down to the pixel box. Pinch to zoom.': 'Συμβουλή: σύρε ένα άδειο σημείο για να κατέβεις στο κουτί με τα πίξελ. Τσίμπημα με δύο δάχτυλα για ζουμ.',
     '1 player': '1 παίκτης', '{n} players': '{n} παίκτες',
     'Welcome to {team}! Drag pixels from the box into the big square.': 'Καλώς ήρθες στην ομάδα: {team}! Σύρε πίξελ από το κουτί μέσα στο μεγάλο τετράγωνο.',
@@ -581,7 +616,7 @@ window.PixelArts = (function buildPixelArts_() {
     // blocks of page markup, by data-i18n name
     homeIntro: 'Οι ομάδες σέρνουν πίξελ από ένα κουτί για να αντιγράψουν μια εικόνα. Όλοι όσοι έχουν τον ίδιο σύνδεσμο παίζουν μαζί την ίδια στιγμή, και κερδίζει η ομάδα που θα τελειώσει πρώτη.',
     create: 'Φτιάξε νέο πίνακα', open: 'Άνοιγμα', boards: 'Πίνακες που έφτιαξες', invite: 'Πρόσκληση', howToPlay: 'Πώς παίζεται', goMine: 'Στη ζωγραφιά μου',
-    tMove: 'Κίνηση', tSlide: 'Κύλιση', tHint: 'Βοήθεια', tUndo: 'Αναίρεση', tMyart: 'Δική μου', tSeeall: 'Όλα',
+    tMove: 'Κίνηση', tSelect: 'Επιλογή', selHome: 'Πίσω στο κουτί', tSlide: 'Κύλιση', tHint: 'Βοήθεια', tUndo: 'Αναίρεση', tMyart: 'Δική μου', tSeeall: 'Όλα',
     nameTitle: 'Γεια! Πώς σε λένε;', nameText: 'Η ομάδα σου θα το βλέπει δίπλα στο βελάκι σου πάνω στον πίνακα.', next: 'Συνέχεια',
     pickTitle: 'Διάλεξε ζωγραφιά!', pickText: 'Κάθε ζωγραφιά είναι μια ομάδα. Μπες σε μία και βοήθησε να αντιγράψετε την εικόνα, πίξελ-πίξελ.',
     justWatch: 'Θα κοιτάω μόνο, προς το παρόν', close: 'Κλείσιμο', inviteTitle: 'Κάλεσε την ομάδα σου',
@@ -594,6 +629,7 @@ window.PixelArts = (function buildPixelArts_() {
     hHelpfulbuttons: 'Χρήσιμα κουμπιά', hFortheteacher: 'Για τον εκπαιδευτικό',
     ulHelpfulbuttons: '<li>Η <b>Βοήθεια</b> δείχνει ένα αχνό αντίγραφο της εικόνας και βάζει κόκκινη τελεία στα πίξελ που είναι σε λάθος θέση.</li>' +
       '<li>Η <b>Αναίρεση</b> παίρνει πίσω την τελευταία σου κίνηση. Το κουμπί <b>Δική μου</b> σε γυρνά στη ζωγραφιά σου.</li>' +
+      '<li>Η <b>Επιλογή</b> διαλέγει πολλά πίξελ μαζί: πάτα τα ή σύρε ένα πλαίσιο γύρω τους (σε υπολογιστή κράτα και <kbd>Shift</kbd>). Σύρε ένα από αυτά και μετακινούνται όλα μαζί. Το <b>Πίσω στο κουτί</b> τα στέλνει όλα πίσω.</li>' +
       '<li>Σύρε ένα άδειο σημείο του πίνακα για να μετακινηθείς. Τσίμπημα ή <b>+ / −</b> για ζουμ.</li>',
     ulFortheteacher: '<li>Πάτα <b>Πρόσκληση</b> για να αντιγράψεις τον σύνδεσμο του πίνακα. Όλοι όσοι τον ανοίγουν παίζουν στον ίδιο πίνακα. Οι κινήσεις φαίνονται σε περίπου ένα δευτερόλεπτο.</li>' +
       '<li>Όποιος έφτιαξε τον πίνακα είναι ο διοργανωτής και μπορεί να πατήσει <b>Επαναφορά</b> κάτω από μια ζωγραφιά για νέο γύρο.</li>',
@@ -674,7 +710,7 @@ window.PixelArts = (function buildPixelArts_() {
     players: [], playersBy: new Map(), localTeam: null,
     pending: new Map(), peers: [], held: new Map(), recent: new Map(),
     drag: null, pan: null, pinch: null, cursor: null, view: { x: 0, y: 0, z: 1 }, tool: 'select', hints: false,
-    undo: [], prevDone: {}, ready: false, seq: 0, lastTap: null, built: false,
+    undo: [], prevDone: {}, ready: false, seq: 0, lastTap: null, built: false, sel: new Set(), marq: null,
     milestone: {}, mtArt: null, firstJoin: true, inviteAfterJoin: false, winT: 0,
   };
 
@@ -875,7 +911,7 @@ window.PixelArts = (function buildPixelArts_() {
       }
       for (const [pid, q] of map) { const o = old.get(pid); if (!o || o.x !== q.x || o.y !== q.y) S.recent.delete(a.id + ':' + pid); }
       S.pos[a.id] = map;
-      if (S.ready && before !== m.round) { S.undo = S.undo.filter(u => u.a !== a); toast(tr('{title} was reset. New round!', { title: tr(a.title) })); }
+      if (S.ready && before !== m.round) { S.undo = S.undo.filter(u => u.a !== a); for (const p of a.pixels) S.sel.delete(p); toast(tr('{title} was reset. New round!', { title: tr(a.title) })); }
     }
     S.players = Array.isArray(state.players) ? state.players.filter(p => p && typeof p.cid === 'string') : [];
     S.playersBy = new Map(S.players.map(p => [p.cid, p]));
@@ -959,6 +995,7 @@ window.PixelArts = (function buildPixelArts_() {
     const me = S.playersBy.get(CID); return me ? me.art : null;
   }
   function joinTeam(a, announce) {
+    S.sel.clear();
     S.localTeam = a.id; schedule();
     act({ t: 'join', a: a.id }).then(r => { if (!r) { S.localTeam = null; toast(tr('Couldn’t join the team. Check your connection.')); schedule(); } });
     if (announce) toast(tr('You joined {team}.', { team: teamName(a) }));
@@ -1000,11 +1037,101 @@ window.PixelArts = (function buildPixelArts_() {
   function undo() {
     while (S.undo.length) {
       const u = S.undo.pop();
+      if (u.group) {
+        if (S.meta[u.a.id].round !== u.round) continue;
+        const back = u.group.filter(g => { const q = pos(u.a, g.p); return q.x === g.to.x && q.y === g.to.y && !S.held.has(g.p.key); });
+        if (back.length) { moveGroup(u.a, back.map(g => ({ p: g.p, x: g.from.x, y: g.from.y })), false); return; }
+        continue;
+      }
       if (S.meta[u.a.id].round !== u.round || S.held.has(u.p.key)) continue;
       const q = pos(u.a, u.p);
       if (q.x === u.to.x && q.y === u.to.y) { move(u.a, u.p, u.from.x, u.from.y, false); return; }
     }
     toast(tr('Nothing to undo.'));
+  }
+
+  // ---------- selecting and moving several pixels ----------
+  function clearSel() { if (S.sel.size) { S.sel.clear(); schedule(); } }
+  function canSelect(a) {
+    const t = myTeam();
+    if (!t) { toast(tr('Join a team first, then select its pixels.')); return false; }
+    if (t !== a.id) { toast(tr('You can only select pixels of your own painting.')); return false; }
+    return true;
+  }
+  function toggleSel(a, p) {
+    if (!canSelect(a)) return;
+    if (S.sel.has(p)) S.sel.delete(p); else S.sel.add(p);
+    schedule();
+  }
+  function startMarquee(e) {
+    const a = byArt[myTeam()];
+    if (!a) { toast(tr('Join a team first, then select its pixels.')); return; }
+    const r = board.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    S.marq = { pid: e.pointerId, a, x0: x, y0: y, x1: x, y1: y };
+    try { board.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  }
+  function moveMarquee(e) {
+    const m = S.marq, r = board.getBoundingClientRect(), el = $('#marquee');
+    m.x1 = e.clientX - r.left; m.y1 = e.clientY - r.top;
+    el.hidden = false;
+    el.style.transform = `translate(${Math.min(m.x0, m.x1)}px,${Math.min(m.y0, m.y1)}px)`;
+    el.style.width = Math.abs(m.x1 - m.x0) + 'px'; el.style.height = Math.abs(m.y1 - m.y0) + 'px';
+  }
+  function cancelMarquee() { S.marq = null; $('#marquee').hidden = true; }
+  function endMarquee(cancelled) {
+    const m = S.marq; cancelMarquee();
+    if (!m || cancelled) return;
+    if (Math.abs(m.x1 - m.x0) < 6 && Math.abs(m.y1 - m.y0) < 6) { clearSel(); return; }   // a tap on an empty spot clears the selection
+    const v = S.view, a = m.a;
+    const x0 = (Math.min(m.x0, m.x1) - v.x) / v.z - a.ox, x1 = (Math.max(m.x0, m.x1) - v.x) / v.z - a.ox;
+    const y0 = (Math.min(m.y0, m.y1) - v.y) / v.z, y1 = (Math.max(m.y0, m.y1) - v.y) / v.z;
+    for (const p of a.pixels) {
+      if (S.held.has(p.key)) continue;
+      const q = pos(a, p), cx = (q.x + .5) * CELL, cy = (q.y + .5) * CELL;
+      if (cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1) S.sel.add(p);
+    }
+    schedule();
+  }
+  // Same rule as the server: a pixel already on a target square moves to a square the group leaves.
+  function planGroup(a, list) {
+    const movers = list.map(m => ({ p: m.p, from: pos(a, m.p), to: { x: m.x, y: m.y } }));
+    const moving = new Set(movers.map(m => m.p)), byTarget = new Map(movers.map(m => [m.to.x + ',' + m.to.y, m]));
+    const at = new Map(); for (const q of a.pixels) { const s = pos(a, q); at.set(s.x + ',' + s.y, q); }
+    const bumped = [];
+    for (const m of movers) {
+      const q = at.get(m.to.x + ',' + m.to.y);
+      if (!q || moving.has(q)) continue;
+      let s = m.from, guard = 0;
+      while (byTarget.has(s.x + ',' + s.y) && guard++ <= movers.length) s = byTarget.get(s.x + ',' + s.y).from;
+      bumped.push({ p: q, to: { x: s.x, y: s.y } });
+    }
+    return { movers, bumped };
+  }
+  function moveGroup(a, list, record) {
+    list = list.filter(m => { const q = pos(a, m.p); return q.x !== m.x || q.y !== m.y; });
+    if (!list.length) return;
+    if (list.some(m => S.held.has(m.p.key))) { toast(tr('Someone else is moving one of those pixels.')); return; }
+    const plan = planGroup(a, list), seq = ++S.seq, t = performance.now();
+    for (const m of plan.movers) S.pending.set(m.p.key, { x: m.to.x, y: m.to.y, seq, t });
+    for (const b of plan.bumped) S.pending.set(b.p.key, { x: b.to.x, y: b.to.y, seq, t });
+    if (record !== false) { S.undo.push({ a, group: plan.movers.map(m => ({ p: m.p, from: m.from, to: m.to })), round: S.meta[a.id].round }); if (S.undo.length > 60) S.undo.shift(); }
+    let pop = false;
+    for (const m of plan.movers) if (correctAt(a, m.p, m.to.x, m.to.y)) { m.p.popUntil = t + 520; pop = true; }
+    if (pop) setTimeout(schedule, 540);
+    schedule();
+    act({ t: 'multi', a: a.id, m: plan.movers.map(m => [m.p.id, m.to.x, m.to.y]) }).then(r => {
+      for (const [k, v] of S.pending) if (v.seq === seq) S.pending.delete(k);
+      if (!r) toast(tr('Those pixels didn’t move. Check your connection and try again.'));
+      else if (r.ok === false && r.why === 'held') toast(tr('Someone else is moving one of those pixels.'));
+      else if (r.ok === false && r.why === 'team') toast(tr('That painting belongs to another team.'));
+      schedule();
+    });
+  }
+  function sendSelHome() {
+    const a = byArt[myTeam()];
+    if (!a) { clearSel(); return; }
+    moveGroup(a, [...S.sel].filter(p => a.byId.get(p.id) === p).map(p => ({ p, x: p.hx, y: p.hy })));
+    clearSel();
   }
 
   // ---------- view ----------
@@ -1088,7 +1215,7 @@ window.PixelArts = (function buildPixelArts_() {
     for (const a of ARTS) {
       const sc = score(a), m = S.meta[a.id];
       for (const p of a.pixels) {
-        if (S.drag && S.drag.p === p) continue;
+        if (S.drag && S.drag.set.has(p)) continue;
         const h = S.held.get(p.key);
         let x, y, cls = 'px';
         if (h) { x = h.x; y = h.y; cls += ' held'; }
@@ -1096,6 +1223,7 @@ window.PixelArts = (function buildPixelArts_() {
           const q = shownPos(a, p); x = q.x * CELL; y = q.y * CELL;
           if (inFrame(q.x, q.y)) { cls += ' in-frame'; if (!correctAt(a, p, q.x, q.y)) cls += ' wrong'; }
           if (p.popUntil && p.popUntil > now) cls += ' pop';
+          if (S.sel.has(p)) cls += ' sel';
         }
         const tf = `translate(${x}px,${y}px)`;
         if (p.tf !== tf) { p.el.style.transform = tf; p.tf = tf; }
@@ -1138,6 +1266,9 @@ window.PixelArts = (function buildPixelArts_() {
       d.reset.hidden = !S.host;
     }
     $('#myteam').hidden = !mine;
+    const nSel = S.sel.size;
+    $('#selbar').hidden = !nSel; document.body.classList.toggle('has-sel', !!nSel);
+    if (nSel) $('#selCount').textContent = tr('{n} selected', { n: nSel });
     if (!mine) S.mtArt = null;
     renderRosters();
     renderCursors();
@@ -1261,23 +1392,30 @@ window.PixelArts = (function buildPixelArts_() {
     if (e.target.closest('input,button,label,a,textarea')) return;
     if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 2 && !S.drag) { startPinch(); return; }
+    if (pointers.size === 2 && !S.drag) { cancelMarquee(); startPinch(); return; }
     if (pointers.size > 2) return;
-    const pxEl = e.target.closest('.px');
-    if (pxEl && e.button === 0 && S.tool === 'select' && !spaceDown) { startDrag(e, pxEl); return; }
+    const pxEl = e.target.closest('.px'), multi = S.tool === 'multi' || e.shiftKey;
+    if (pxEl && e.button === 0 && S.tool !== 'hand' && !spaceDown) { startDrag(e, pxEl, multi || e.metaKey); return; }
+    if (multi && e.button === 0 && S.tool !== 'hand' && !spaceDown) { startMarquee(e); return; }
     startPan(e);
   });
   window.addEventListener('pointermove', e => {
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (S.pinch && pointers.size >= 2) { doPinch(); return; }
     if (S.drag && S.drag.pid === e.pointerId) { doDrag(e); return; }
+    if (S.marq && S.marq.pid === e.pointerId) { moveMarquee(e); return; }
     if (S.pan && S.pan.pid === e.pointerId) { S.view.x = S.pan.vx + e.clientX - S.pan.sx; S.view.y = S.pan.vy + e.clientY - S.pan.sy; applyView(); }
     if (e.pointerType !== 'touch' && !$('#game').hidden) S.cursor = toWorld(e.clientX, e.clientY);
   });
   function endPointer(e) {
     pointers.delete(e.pointerId);
     if (S.drag && S.drag.pid === e.pointerId) endDrag(e.type === 'pointercancel');
-    if (S.pan && S.pan.pid === e.pointerId) { S.pan = null; board.classList.remove('panning'); }
+    if (S.marq && S.marq.pid === e.pointerId) endMarquee(e.type === 'pointercancel');
+    if (S.pan && S.pan.pid === e.pointerId) {
+      const tap = Math.hypot(e.clientX - S.pan.sx, e.clientY - S.pan.sy) < 5 && e.type !== 'pointercancel';
+      S.pan = null; board.classList.remove('panning');
+      if (tap) clearSel();   // tapping an empty spot clears the selection
+    }
     if (S.pinch && pointers.size < 2) S.pinch = null;
   }
   window.addEventListener('pointerup', endPointer);
@@ -1300,17 +1438,26 @@ window.PixelArts = (function buildPixelArts_() {
     const wx = (P.cx - P.vx) / P.z, wy = (P.cy - P.vy) / P.z;
     S.view = { z, x: (p.x + q.x) / 2 - wx * z, y: (p.y + q.y) / 2 - wy * z }; applyView();
   }
-  function startDrag(e, pxEl) {
-    const a = byArt[pxEl.dataset.a], p = a.byId.get(pxEl.dataset.p);
+  function startDrag(e, pxEl, selTap) {
+    const a = byArt[pxEl.dataset.a], p = a && a.byId.get(pxEl.dataset.p);
+    if (!p) return;
     if (S.held.has(p.key)) { toast(tr('Someone else is moving that pixel.')); return; }
     if (!canDragHere(a)) return;
+    // Pressing on a selected pixel carries the whole selection; any other pixel moves on its own.
+    const members = S.sel.has(p) && S.sel.size > 1 ? [...S.sel].filter(q => a.byId.get(q.id) === q) : [p];
+    if (members.some(q => S.held.has(q.key))) { toast(tr('Someone else is moving one of those pixels.')); return; }
+    const group = members.map(q => { const s = pos(a, q); return { p: q, x: s.x, y: s.y }; });
+    const xs = group.map(g => g.x), ys = group.map(g => g.y);
     const q = pos(a, p), w = toWorld(e.clientX, e.clientY);
-    S.drag = { a, p, pid: e.pointerId, offX: w.x - a.ox - q.x * CELL, offY: w.y - q.y * CELL, px: q.x * CELL, py: q.y * CELL, sx: e.clientX, sy: e.clientY, moved: false };
-    p.el.classList.add('dragging');
+    S.drag = { a, p, group, set: new Set(members), selTap: !!selTap, ax: q.x, ay: q.y,
+      minDx: MINX - Math.min(...xs), maxDx: MAXX - Math.max(...xs), minDy: MINY - Math.min(...ys), maxDy: MAXY - Math.max(...ys),
+      pid: e.pointerId, offX: w.x - a.ox - q.x * CELL, offY: w.y - q.y * CELL, px: q.x * CELL, py: q.y * CELL, sx: e.clientX, sy: e.clientY, moved: false };
+    for (const g of group) { g.p.el.classList.add('dragging'); g.p.tf = ''; }
     try { board.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-    p.el.style.transform = `translate(${S.drag.px}px,${S.drag.py}px) scale(1.18)`; p.tf = '';
+    p.el.style.transform = `translate(${S.drag.px}px,${S.drag.py}px) scale(1.18)`;
   }
-  const dragCell = d => ({ x: clamp(Math.round(d.px / CELL), MINX, MAXX), y: clamp(Math.round(d.py / CELL), MINY, MAXY) });
+  // The square under the carried pixel, kept so the whole group stays on the board.
+  const dragCell = d => ({ x: clamp(Math.round(d.px / CELL), d.ax + d.minDx, d.ax + d.maxDx), y: clamp(Math.round(d.py / CELL), d.ay + d.minDy, d.ay + d.maxDy) });
   // Carrying a pixel near the top, bottom or sides of the play area slides the board, so squares that are off screen
   // (on a phone: the far rows of the pixel box or the top of the canvas) can still be reached in one drag.
   let edgeRaf = 0;
@@ -1341,9 +1488,13 @@ window.PixelArts = (function buildPixelArts_() {
     S.cursor = w;
     if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 4) return;
     d.moved = true;
-    d.px = clamp(w.x - d.a.ox - d.offX, MINX * CELL - CELL * .4, MAXX * CELL + CELL * .4);
-    d.py = clamp(w.y - d.offY, MINY * CELL - CELL * .4, MAXY * CELL + CELL * .4);
+    d.px = clamp(w.x - d.a.ox - d.offX, (d.ax + d.minDx) * CELL - CELL * .4, (d.ax + d.maxDx) * CELL + CELL * .4);
+    d.py = clamp(w.y - d.offY, (d.ay + d.minDy) * CELL - CELL * .4, (d.ay + d.maxDy) * CELL + CELL * .4);
     d.p.el.style.transform = `translate(${d.px}px,${d.py}px) scale(1.18)`;
+    if (d.group.length > 1) {
+      const ddx = d.px - d.ax * CELL, ddy = d.py - d.ay * CELL;
+      for (const g of d.group) if (g.p !== d.p) g.p.el.style.transform = `translate(${g.x * CELL + ddx}px,${g.y * CELL + ddy}px) scale(1.08)`;
+    }
     const c = dragCell(d), hint = d.a.dom.drop;
     hint.hidden = false; hint.style.transform = `translate(${c.x * CELL}px,${c.y * CELL}px)`;
     if (!fromEdge) edgeCheck(e.clientX, e.clientY);
@@ -1351,14 +1502,19 @@ window.PixelArts = (function buildPixelArts_() {
   function endDrag(cancelled) {
     const d = S.drag; S.drag = null;
     if (edgeRaf) { cancelAnimationFrame(edgeRaf); edgeRaf = 0; }
-    d.p.el.classList.remove('dragging'); d.a.dom.drop.hidden = true;
-    if (!cancelled && d.moved) { const c = dragCell(d); move(d.a, d.p, c.x, c.y); }
+    for (const g of d.group) { g.p.el.classList.remove('dragging'); g.p.tf = ''; }
+    d.a.dom.drop.hidden = true;
+    if (!cancelled && d.moved) {
+      const c = dragCell(d), dx = c.x - d.ax, dy = c.y - d.ay;
+      if (d.group.length > 1) { if (dx || dy) moveGroup(d.a, d.group.map(g => ({ p: g.p, x: g.x + dx, y: g.y + dy }))); }
+      else move(d.a, d.p, c.x, c.y);
+    } else if (!cancelled && d.selTap) toggleSel(d.a, d.p);
     else if (!cancelled) {
       const now = performance.now(), lt = S.lastTap;
       if (lt && lt.p === d.p && now - lt.t < 380) { S.lastTap = null; move(d.a, d.p, d.p.hx, d.p.hy); }
       else S.lastTap = { p: d.p, t: now };
     }
-    d.p.tf = ''; schedule();
+    schedule();
   }
   board.addEventListener('wheel', e => {
     e.preventDefault();
@@ -1370,12 +1526,17 @@ window.PixelArts = (function buildPixelArts_() {
   function setTool(t) {
     S.tool = t;
     $('#toolSelect').setAttribute('aria-pressed', String(t === 'select'));
+    $('#toolMulti').setAttribute('aria-pressed', String(t === 'multi'));
     $('#toolHand').setAttribute('aria-pressed', String(t === 'hand'));
     board.classList.toggle('tool-hand', t === 'hand');
+    board.classList.toggle('tool-multi', t === 'multi');
+    if (t === 'multi' && !S.multiTip) { S.multiTip = true; toast(tr('Tap pixels to select them, or drag a box around them. Then drag one of them to move them all.')); }
   }
-  function setHints(on) { S.hints = on; document.body.classList.toggle('hints', on); $('#toolHints').setAttribute('aria-pressed', String(on)); lsSet('pac-hints', on ? '1' : '0'); }
   $('#toolSelect').addEventListener('click', () => setTool('select'));
   $('#toolHand').addEventListener('click', () => setTool('hand'));
+  $('#toolMulti').addEventListener('click', () => setTool(S.tool === 'multi' ? 'select' : 'multi'));
+  $('#selHome').addEventListener('click', sendSelHome);
+  $('#selClear').addEventListener('click', clearSel);
   $('#toolHints').addEventListener('click', () => setHints(!S.hints));
   $('#toolUndo').addEventListener('click', undo);
   $('#toolMine').addEventListener('click', () => { if (myTeam()) goMine(); else openPicker(); });
@@ -1424,7 +1585,7 @@ window.PixelArts = (function buildPixelArts_() {
 
   document.addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('input,textarea')) return;
-    if (e.key === 'Escape') { closeDlgs(); if (S.drag) endDrag(true); return; }
+    if (e.key === 'Escape') { closeDlgs(); if (S.drag) endDrag(true); if (S.marq) cancelMarquee(); clearSel(); return; }
     if ($('#game').hidden) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1436,6 +1597,7 @@ window.PixelArts = (function buildPixelArts_() {
     else if (e.key >= '1' && e.key <= '3') goArt(+e.key - 1);
     else if (e.key.toLowerCase() === 'h') setTool('hand');
     else if (e.key.toLowerCase() === 'v') setTool('select');
+    else if (e.key.toLowerCase() === 's') setTool('multi');
   });
   document.addEventListener('keyup', e => { if (e.code === 'Space') { spaceDown = false; document.body.classList.remove('space'); } });
   window.addEventListener('resize', () => renderCursors());
@@ -1483,7 +1645,7 @@ window.PixelArts = (function buildPixelArts_() {
     S.code = code; S.conn = ''; S.v = 0; S.ready = false; S.host = false; S.localTeam = null;
     S.firstJoin = true; S.milestone = {}; S.mtArt = null;
     S.hostKey = lsGet('pac-host-' + code) || '';
-    S.pending.clear(); S.peers = []; S.held.clear(); S.recent.clear(); S.undo = [];
+    S.pending.clear(); S.peers = []; S.held.clear(); S.recent.clear(); S.undo = []; S.sel.clear();
     for (const a of ARTS) { S.pos[a.id] = new Map(); S.meta[a.id] = { round: 0, team: '', doneAt: null, startedAt: null }; }
     $('#home').hidden = true; $('#game').hidden = false;
     $('#codeChip').textContent = code;
